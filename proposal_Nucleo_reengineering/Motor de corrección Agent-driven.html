@@ -1,0 +1,204 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Motor de corrección Agent-driven</title>
+<style>
+  :root{
+    --bg:#faf8f3; --surface:#ffffff; --ink:#26241f; --muted:#6b6860;
+    --line:#e8e4da; --accent:#534AB7;
+    --purple:#534AB7; --coral:#993C1D; --red:#A32D2D; --green:#3B6D11; --blue:#185FA5; --teal:#0F6E56;
+  }
+  *{box-sizing:border-box}
+  html{-webkit-text-size-adjust:100%}
+  body{
+    margin:0; background:var(--bg); color:var(--ink);
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+    line-height:1.65; font-size:17px;
+  }
+  .wrap{max-width:900px; margin:0 auto; padding:56px 24px 96px}
+  header.hero{margin-bottom:44px}
+  .eyebrow{display:inline-block; font-size:12.5px; letter-spacing:.14em; text-transform:uppercase; color:var(--accent); font-weight:600; margin-bottom:14px}
+  h1{font-size:38px; line-height:1.12; margin:0 0 16px; font-weight:650; letter-spacing:-.02em}
+  .lede{font-size:19px; color:var(--muted); margin:0; max-width:64ch}
+  .diagram-card{background:var(--surface); border:1px solid var(--line); border-radius:18px; padding:28px 14px; margin:40px 0 20px; box-shadow:0 1px 2px rgba(0,0,0,.03)}
+  .legend{display:flex; flex-wrap:wrap; gap:14px 22px; justify-content:center; margin:4px 0 40px; font-size:13.5px; color:var(--muted)}
+  .legend span{display:inline-flex; align-items:center; gap:8px}
+  .dot{width:11px; height:11px; border-radius:3px; display:inline-block; flex:none}
+  .d-purple{background:#CECBF6; border:1px solid var(--purple)}
+  .d-teal{background:#9FE1CB; border:1px solid var(--teal)}
+  .d-blue{background:#B5D4F4; border:1px solid var(--blue)}
+  .d-green{background:#C0DD97; border:1px solid var(--green)}
+  .d-coral{background:#F5C4B3; border:1px solid var(--coral)}
+  .d-red{background:#F7C1C1; border:1px solid var(--red)}
+  h2{font-size:25px; margin:52px 0 6px; font-weight:620; letter-spacing:-.01em; padding-top:20px; border-top:1px solid var(--line)}
+  h2:first-of-type{border-top:none; padding-top:0}
+  h3{font-size:17px; margin:28px 0 6px; font-weight:620; color:var(--accent)}
+  p{margin:14px 0}
+  strong{font-weight:620}
+  .pill{display:inline-block; padding:1px 8px; border-radius:6px; font-size:14px; font-weight:600; line-height:1.5}
+  .p-purple{background:#EEEDFE; color:var(--purple)}
+  .p-teal{background:#E1F5EE; color:var(--teal)}
+  .p-green{background:#EAF3DE; color:var(--green)}
+  .p-blue{background:#E6F1FB; color:var(--blue)}
+  ul.conn{list-style:none; padding:0; margin:18px 0; display:grid; gap:10px}
+  ul.conn li{background:var(--surface); border:1px solid var(--line); border-left:3px solid var(--green); border-radius:0 10px 10px 0; padding:12px 16px; font-size:15.5px}
+  ul.conn li b{color:var(--green)}
+  .callout{background:#EEEDFE; border-radius:14px; padding:22px 24px; margin:36px 0 0; font-size:16px}
+  .callout h2{border:none; padding:0; margin:0 0 8px; font-size:20px}
+  .callout.teal{background:#E1F5EE}
+  svg{display:block; width:100%; height:auto; max-width:700px; margin:0 auto}
+  .t{font:500 14px -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+  .ts{font:400 12px -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+  .box-purple rect{fill:#EEEDFE;stroke:#534AB7} .box-purple .t,.box-purple .ts{fill:#26215C}
+  .box-coral rect{fill:#FAECE7;stroke:#993C1D} .box-coral .t,.box-coral .ts{fill:#4A1B0C}
+  .box-red rect{fill:#FCEBEB;stroke:#A32D2D} .box-red .t,.box-red .ts{fill:#501313}
+  .box-green rect{fill:#EAF3DE;stroke:#3B6D11} .box-green .t,.box-green .ts{fill:#173404}
+  .box-teal rect{fill:#E1F5EE;stroke:#0F6E56} .box-teal .t,.box-teal .ts{fill:#04342C}
+  .arr{stroke:#73726c;stroke-width:1.4;fill:none}
+  .dash{stroke:#9c9a92;stroke-width:1;fill:none;stroke-dasharray:4 3}
+  .arr-test{stroke:#1D9E75;stroke-width:1.5;fill:none}
+  .dash-ver{stroke:#378ADD;stroke-width:1.3;fill:none;stroke-dasharray:5 3}
+  .albl{font:400 12px -apple-system,BlinkMacSystemFont,sans-serif;fill:#6b6860}
+  .albl-test{font:600 12.5px -apple-system,BlinkMacSystemFont,sans-serif;fill:#0F6E56}
+  .albl-ver{font:600 12px -apple-system,BlinkMacSystemFont,sans-serif;fill:#185FA5}
+  footer{margin-top:64px; padding-top:24px; border-top:1px solid var(--line); color:var(--muted); font-size:14px}
+  @media (max-width:560px){h1{font-size:30px} .lede{font-size:17px} .wrap{padding:36px 18px 72px}}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header class="hero">
+    <span class="eyebrow">Metodología · Agent-driven</span>
+    <h1>Motor para ajustar y mejorar metodologías Agent-driven</h1>
+    <p class="lede">Un ciclo autónomo donde un agente mejora sus propias skills de forma continua y segura: diagnóstico contextualizado, memoria que evita repetir trabajo, validación empírica contra datos reales, y versionado con rollback. Es, en esencia, CI/CD con test harness para metodologías de agentes.</p>
+  </header>
+
+  <div class="diagram-card">
+    <svg viewBox="0 0 700 700" role="img" xmlns="http://www.w3.org/2000/svg">
+    <title>Diagrama del motor de corrección agent-driven</title>
+    <desc>Flujo principal de nueve pasos con motor de versionado en dos partes, motor de testing alimentado por un data generator, memoria de findings, skills vecinas y HITL</desc>
+    <defs>
+      <marker id="arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+        <path d="M2 1L8 5L2 9" fill="none" stroke="context-stroke" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+      </marker>
+    </defs>
+
+    <!-- ===== MAIN SPINE (purple) ===== -->
+    <g class="box-purple"><rect x="240" y="30" width="200" height="46" rx="8" stroke-width="0.6"/>
+      <text class="t" x="340" y="53" text-anchor="middle" dominant-baseline="central">Conjunto de skills</text></g>
+    <g class="box-purple"><rect x="240" y="102" width="200" height="46" rx="8" stroke-width="0.6"/>
+      <text class="t" x="340" y="116" text-anchor="middle" dominant-baseline="central">Congelar versión</text>
+      <text class="ts" x="340" y="135" text-anchor="middle" dominant-baseline="central">congela vₙ</text></g>
+    <g class="box-purple"><rect x="240" y="174" width="200" height="46" rx="8" stroke-width="0.6"/>
+      <text class="t" x="340" y="197" text-anchor="middle" dominant-baseline="central">Audit</text></g>
+    <g class="box-purple"><rect x="240" y="246" width="200" height="46" rx="8" stroke-width="0.6"/>
+      <text class="t" x="340" y="269" text-anchor="middle" dominant-baseline="central">Findings</text></g>
+    <g class="box-purple"><rect x="240" y="318" width="200" height="46" rx="8" stroke-width="0.6"/>
+      <text class="t" x="340" y="341" text-anchor="middle" dominant-baseline="central">Parche de mejora</text></g>
+    <g class="box-purple"><rect x="240" y="390" width="200" height="46" rx="8" stroke-width="0.6"/>
+      <text class="t" x="340" y="413" text-anchor="middle" dominant-baseline="central">Versión nueva</text></g>
+    <g class="box-purple"><rect x="240" y="462" width="200" height="46" rx="8" stroke-width="0.6"/>
+      <text class="t" x="340" y="476" text-anchor="middle" dominant-baseline="central">Control de versión</text>
+      <text class="ts" x="340" y="495" text-anchor="middle" dominant-baseline="central">consolida vₙ₊₁</text></g>
+    <g class="box-purple"><rect x="240" y="534" width="200" height="46" rx="8" stroke-width="0.6"/>
+      <text class="t" x="340" y="557" text-anchor="middle" dominant-baseline="central">Motor de testing</text></g>
+    <g class="box-purple"><rect x="240" y="606" width="200" height="46" rx="8" stroke-width="0.6"/>
+      <text class="t" x="340" y="620" text-anchor="middle" dominant-baseline="central">Conjunto de skills</text>
+      <text class="ts" x="340" y="639" text-anchor="middle" dominant-baseline="central">verificadas</text></g>
+
+    <!-- spine arrows -->
+    <line x1="340" y1="76"  x2="340" y2="102" class="arr" marker-end="url(#arrow)"/>
+    <line x1="340" y1="148" x2="340" y2="174" class="arr" marker-end="url(#arrow)"/>
+    <line x1="340" y1="220" x2="340" y2="246" class="arr" marker-end="url(#arrow)"/>
+    <line x1="340" y1="292" x2="340" y2="318" class="arr" marker-end="url(#arrow)"/>
+    <line x1="340" y1="364" x2="340" y2="390" class="arr" marker-end="url(#arrow)"/>
+    <line x1="340" y1="436" x2="340" y2="462" class="arr" marker-end="url(#arrow)"/>
+    <line x1="340" y1="508" x2="340" y2="534" class="arr" marker-end="url(#arrow)"/>
+    <line x1="340" y1="580" x2="340" y2="606" class="arr" marker-end="url(#arrow)"/>
+
+    <!-- loop back: verificadas -> conjunto de skills -->
+    <path d="M340 652 L340 684 L12 684 L12 16 L340 16 L340 30" class="arr" marker-end="url(#arrow)"/>
+
+    <!-- ===== LEFT: Skill vecino cercano -> Audit ===== -->
+    <g class="box-coral"><rect x="55" y="175" width="140" height="44" rx="8" stroke-width="0.6"/>
+      <text class="t" x="125" y="191" text-anchor="middle" dominant-baseline="central">Skill vecino</text>
+      <text class="ts" x="125" y="209" text-anchor="middle" dominant-baseline="central">cercano</text></g>
+    <line x1="195" y1="197" x2="238" y2="197" class="dash" marker-end="url(#arrow)"/>
+
+    <!-- ===== LEFT: HITL -> Findings ===== -->
+    <g class="box-red"><rect x="125" y="255" width="68" height="28" rx="6" stroke-width="0.6"/>
+      <text class="t" x="159" y="269" text-anchor="middle" dominant-baseline="central">HITL</text></g>
+    <line x1="193" y1="269" x2="238" y2="269" class="dash" marker-end="url(#arrow)"/>
+
+    <!-- ===== LEFT: Data Generator -> Motor de testing ===== -->
+    <g class="box-teal"><rect x="22" y="524" width="190" height="66" rx="8" stroke-width="0.6"/>
+      <text class="t" x="117" y="544" text-anchor="middle" dominant-baseline="central">Data Generator</text>
+      <text class="ts" x="117" y="561" text-anchor="middle" dominant-baseline="central">datos, documentos,</text>
+      <text class="ts" x="117" y="577" text-anchor="middle" dominant-baseline="central">instrucciones de prueba</text></g>
+    <line x1="212" y1="557" x2="238" y2="557" class="arr-test" marker-end="url(#arrow)"/>
+
+    <!-- ===== LEFT: balance feedback  Motor de testing -> Findings ===== -->
+    <path d="M240 540 L222 540 L222 281 L238 281" class="arr-test" marker-end="url(#arrow)"/>
+    <text class="albl-test" x="226" y="306" text-anchor="start">balance</text>
+
+    <!-- ===== RIGHT: Registrar findings ===== -->
+    <g class="box-green"><rect x="505" y="240" width="155" height="60" rx="8" stroke-width="0.6"/>
+      <text class="t" x="582" y="263" text-anchor="middle" dominant-baseline="central">Registrar</text>
+      <text class="ts" x="582" y="283" text-anchor="middle" dominant-baseline="central">findings</text></g>
+    <path d="M440 197 L472 197 L472 255 L505 255" class="arr" marker-end="url(#arrow)"/>
+    <text class="albl" x="474" y="216" text-anchor="start">no duplicar</text>
+    <line x1="440" y1="269" x2="505" y2="269" class="arr" marker-end="url(#arrow)"/>
+    <text class="albl" x="456" y="262" text-anchor="start">añadir</text>
+    <path d="M440 341 L490 341 L490 288 L505 288" class="arr" marker-end="url(#arrow)"/>
+    <text class="albl" x="474" y="322" text-anchor="start">Check</text>
+
+    <!-- ===== RIGHT: version engine link  Congelar versión -> Control de versión ===== -->
+    <path d="M440 125 L685 125 L685 485 L440 485" class="dash-ver" marker-end="url(#arrow)"/>
+    <text class="albl-ver" x="612" y="119" text-anchor="middle">baseline vₙ</text>
+    </svg>
+  </div>
+
+  <div class="legend">
+    <span><i class="dot d-purple"></i>Flujo principal</span>
+    <span><i class="dot d-blue"></i>Motor de versionado</span>
+    <span><i class="dot d-teal"></i>Testing + balance</span>
+    <span><i class="dot d-green"></i>Memoria de findings</span>
+    <span><i class="dot d-coral"></i>Skills vecinas</span>
+    <span><i class="dot d-red"></i>Humano en el loop</span>
+  </div>
+
+  <h2>El flujo principal (9 pasos)</h2>
+  <p>El espinazo integra el versionado y el testeo <em>dentro</em> del flujo. Se parte del <span class="pill p-purple">Conjunto de skills</span>, se congela la versión actual como línea base, se audita, salen los <span class="pill p-purple">Findings</span>, se genera el <span class="pill p-purple">Parche de mejora</span>, nace la <span class="pill p-purple">Versión nueva</span>, el <span class="pill p-purple">Control de versión</span> la consolida, el <span class="pill p-purple">Motor de testing</span> la prueba, y el resultado es un <span class="pill p-purple">Conjunto de skills verificadas</span> — que cierra el ciclo volviendo al inicio.</p>
+
+  <h2>El motor de versionado (dos partes)</h2>
+  <p>El versionado no es un lazo de feedback: es <strong>un motor con dos partes, ambas dentro del flujo</strong>. <span class="pill p-purple">Congelar versión</span> toma la foto inmutable de la versión vieja (vₙ) al entrar, y esa baseline viaja hasta <span class="pill p-purple">Control de versión</span> (la línea azul <span class="pill p-blue">baseline vₙ</span>), que consolida la versión nueva (vₙ₊₁). Entre ambos extremos ocurre todo el trabajo de corrección. Esto da <strong>rollback y trazabilidad</strong>: siempre sabes qué cambió, por qué, y puedes volver atrás con seguridad.</p>
+
+  <h2>Audit contextualizado</h2>
+  <p>El <span class="pill p-purple">Audit</span> no evalúa la skill en el vacío: se informa de las <span class="pill p-coral">skills vecinas / cercanas</span> adyacentes a la metodología, para juzgar dentro del marco correcto. Así garantiza que el diagnóstico esté <strong>contextualizado</strong> por lo que la metodología tiene alrededor, y que los findings sean pertinentes a ese marco y no juicios fuera de lugar. Lo que detecta lo envía a Registrar findings con la etiqueta <em>no duplicar</em>.</p>
+
+  <h2>El motor de testing y el balance</h2>
+  <p>La versión consolidada pasa por el <span class="pill p-purple">Motor de testing</span>, alimentado por un <span class="pill p-teal">Data Generator</span> que fabrica datos, documentos e instrucciones para probar la skill contra casos reales. Su resultado vuelve a <span class="pill p-purple">Findings</span> como la señal <span class="pill p-teal">balance</span>.</p>
+  <p>Aquí <em>balance</em> significa <strong>equilibrio entre la complejidad de la skill y el resultado que produce</strong>. Llega un punto en que seguir elaborando las instrucciones ya no mejora el desempeño de forma proporcional — la dificultad añadida no se paga. Su función es ser el <strong>criterio de parada</strong>: sin él, el LLM tendería a encontrar findings infinitamente por autocomplacencia (siempre hay "algo que mejorar"), metiendo la skill en un loop interminable y cada vez más complejo. El balance pone el freno: se corrige mientras la complejidad valga el resultado, y se detiene cuando deja de valer la pena. Es lo que hace que el loop <em>Findings → Parche → Versión nueva → Control de versión → Motor de testing → Findings</em> converja en vez de girar para siempre.</p>
+
+  <h2>La memoria de findings</h2>
+  <p><span class="pill p-green">Registrar findings</span> evita que el motor trabaje en círculos. Conecta tres relaciones:</p>
+  <ul class="conn">
+    <li><b>no duplicar</b> (desde Audit) — antes de registrar, se verifica que no exista ya un finding equivalente.</li>
+    <li><b>añadir</b> (desde Findings) — cada finding nuevo se persiste en el registro.</li>
+    <li><b>Check</b> (desde Parche de mejora) — cada parche se valida contra los findings registrados para confirmar que los resuelve.</li>
+  </ul>
+
+  <div class="callout teal">
+    <h2>Por qué importa</h2>
+    <p style="margin-top:0">Mantener a mano las skills de un agente es lento y propenso a regresiones. Este motor lo convierte en un pipeline automatizado con diagnóstico contextualizado, memoria que deduplica, validación empírica vía Data Generator, versionado con rollback, y — clave — un <strong>criterio de parada por balance</strong> que impide el refinamiento infinito.</p>
+    <p style="margin-bottom:0"><strong>CI/CD con test harness, pero para metodologías de agentes.</strong></p>
+  </div>
+
+  <footer>Motor y metodología para ajustar/mejorar metodologías Agent-driven · Diagrama y notas de trabajo</footer>
+
+</div>
+</body>
+</html>
